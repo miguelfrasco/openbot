@@ -9,6 +9,11 @@ export const messages = {
   "mobile.server.drawer.leaveFailed": "{name}에서 나가지 못했어요",
   "mobile.server.drawer.removeFailed": "{name}을(를) 삭제하지 못했어요",
   "mobile.server.drawer.deleteFailed": "{name}을(를) 삭제할 수 없습니다",
+  "mobile.server.drawer.hide": "서버 숨기기",
+  "mobile.server.drawer.show": "서버 표시",
+  "mobile.server.drawer.hiddenServers": "숨긴 서버",
+  "mobile.server.drawer.hideFailed": "{name}을(를) 숨길 수 없습니다",
+  "mobile.server.drawer.showFailed": "{name}을(를) 표시할 수 없습니다",
   "mobile.server.drawer.actionFailed": "OpenBot에서 이 작업을 완료하지 못했어요. 다시 시도해 주세요.",
   "mobile.server.drawer.moveUp": "위로 이동",
   "mobile.server.drawer.moveDown": "아래로 이동",
@@ -265,6 +270,8 @@ export const messages = {
   "mobile.server.settings.removeBody":
     "모든 멤버의 계정 서비스에서 이 서버가 삭제돼요. 해당 컴퓨터의 파일과 채팅은 그대로 유지돼요. 다시 사용하려면 그 컴퓨터에서 서버를 등록하세요.",
   "mobile.server.settings.remove": "서버 삭제",
+  "mobile.server.settings.hide": "서버 숨기기",
+  "mobile.server.settings.show": "서버 표시",
   "mobile.server.settings.deleteTitle": "{name}을(를) 삭제할까요?",
   "mobile.server.settings.deleteBody":
     "OpenBot이 해당 컴퓨터에서 서버를 중지하고 에이전트, 채팅, 파일을 그 컴퓨터의 휴지통으로 옮깁니다. 서버는 모든 기기의 서버 목록에서 사라집니다.",
@@ -501,12 +508,37 @@ export const messages = {
   "mobile.server.settings.keyChangeFailed": "서버 키를 변경하지 못했어요. 다시 시도하세요.",
   "mobile.server.settings.keyOwnerOnly": "서버 키는 소유자만 변경할 수 있어요.",
   "mobile.server.settings.keyUnsupported": "여기에서 키를 변경하려면 이 서버의 OpenBot을 업데이트하세요.",
+  "mobile.server.settings.turnLimit": "동시 실행 스레드",
+  "mobile.server.settings.turnLimitDescription":
+    "이 서버에서 동시에 실행할 수 있는 에이전트 스레드 수입니다. 스레드가 많을수록 메모리를 더 사용합니다.",
+  "mobile.server.settings.turnLimitAutomatic": "자동({count})",
+  "mobile.server.settings.turnLimitAutomaticUnlimited": "자동(제한 없음)",
+  "mobile.server.settings.turnLimitUnlimited": "제한 없음",
+  "mobile.server.settings.turnLimitsLoadFailed": "이 서버의 스레드 제한을 불러올 수 없습니다.",
+  "mobile.server.settings.turnLimitsSaveFailed": "스레드 제한을 저장하지 못했어요. 다시 시도해 주세요.",
+  "mobile.server.settings.turnLimitsUnsupported":
+    "여기에서 스레드 제한을 변경하려면 이 서버의 OpenBot을 업데이트해 주세요.",
+  "mobile.server.settings.agentTaskLimit": "에이전트별 병렬 스레드",
+  "mobile.server.settings.agentTaskLimitDescription":
+    "자체 제한이 없는 각 에이전트가 동시에 실행할 수 있는 스레드 수입니다.",
+  "mobile.server.settings.agentTaskLimitDefault": "기본값({count})",
   "mobile.server.settings.memoryLimit": "에이전트당 메모리 수",
   "mobile.server.settings.memoryLimitDescription": "이 서버의 각 에이전트가 보관할 수 있는 메모리 수예요.",
   "mobile.server.settings.memoryLimitLoadFailed": "이 서버의 메모리 한도를 불러오지 못했어요.",
   "mobile.server.settings.memoryLimitSaveFailed": "메모리 한도를 저장하지 못했어요. 다시 시도해 주세요.",
   "mobile.server.settings.memoryLimitUnsupported":
     "여기에서 메모리 한도를 변경하려면 이 서버의 OpenBot을 업데이트해 주세요.",
+  "mobile.server.settings.mediaApprovalCredits": "다음 값을 넘으면 확인",
+  "mobile.server.settings.mediaApprovalCreditsUnit": "크레딧",
+  "mobile.server.settings.mediaApprovalCreditsLoadFailed": "이 서버의 크레딧 승인 한도를 불러오지 못했어요.",
+  "mobile.server.settings.mediaApprovalCreditsSaveFailed": "크레딧 승인 한도를 저장하지 못했어요. 다시 시도해 주세요.",
+  "mobile.server.settings.mediaApprovalCreditsUnsupported":
+    "여기에서 크레딧 승인 한도를 변경하려면 이 서버의 OpenBot을 업데이트해 주세요.",
+  "mobile.server.settings.mediaApprovalAgents": "에이전트의 크레딧 사용 허용",
+  "mobile.server.settings.mediaApprovalAgentsSaveFailed":
+    "에이전트의 크레딧 사용을 변경하지 못했어요. 다시 시도해 주세요.",
+  "mobile.server.settings.mediaApprovalAsk": "크레딧이 필요할 때 묻기",
+  "mobile.server.settings.mediaApprovalAskSaveFailed": "크레딧 요청 설정을 변경하지 못했어요. 다시 시도해 주세요.",
   "mobile.server.settings.memoryReview": "메모리 검토",
   "mobile.server.settings.memoryReviewDescription":
     "이 서버의 에이전트가 채팅에서 오래 쓸 사실을 백그라운드에서 저장하는 빈도예요.",
@@ -523,6 +555,10 @@ export const messages = {
   "mobile.server.settings.browsingMemoryDescription":
     "에이전트의 브라우저를 조작하면 에이전트가 사용한 페이지와 버튼에서 사이트 사용법을 학습합니다. 입력한 텍스트는 저장되지 않습니다.",
   "mobile.server.settings.browsingMemoryLoadFailed": "브라우징 설정을 불러올 수 없습니다.",
+  "mobile.server.settings.remoteChatContent": "채팅에서 외부 콘텐츠 불러오기",
+  "mobile.server.settings.remoteChatContentDescription":
+    "채팅에서 다른 웹사이트의 사진과 사이트 아이콘을 표시합니다. 끄면 링크로 표시되며, 다이어그램과 페이지는 탭할 때만 불러옵니다. 이 서버의 모든 사람에게 적용됩니다.",
+  "mobile.server.settings.remoteChatContentLoadFailed": "외부 콘텐츠 설정을 불러올 수 없습니다.",
   "mobile.server.settings.learningSaveFailed": "이 설정을 저장하지 못했어요. 다시 시도해 주세요.",
   "mobile.server.settings.learningUnsupported": "여기에서 이 설정을 변경하려면 이 서버의 OpenBot을 업데이트해 주세요.",
   "mobile.server.settings.responseStyleDescription":
@@ -910,7 +946,7 @@ export const messages = {
     "“나에게 메시지 보내기” 채팅과 허용한 사람들만 메시지를 보낼 수 있어요. 다른 사람에게는 답장하지 않아요. 끄면 OpenBot이 모르는 사람에게 코드를 답장해요.",
   "mobile.server.connectors.whatsapp.workingMessage": "“작업 중이에요…” 메시지",
   "mobile.server.connectors.whatsapp.workingMessageDescription":
-    "에이전트가 작업하는 동안 OpenBot이 보내고, 이후 답변으로 바꿔요. 이전 요청을 기다리는 요청에는 대기 메시지도 보내요. 답변만 보내려면 끄세요.",
+    "에이전트가 작업하는 동안 OpenBot이 보내고, 이후 답변으로 바꿔요. 이전 요청을 기다리는 요청에는 대기 메시지도 보내요. 개인 번호에서는 “나에게 메시지 보내기” 채팅에만 이 메시지를 보내요. 답변만 보내려면 끄세요.",
   "mobile.server.connectors.whatsapp.statusReactions": "상태 반응",
   "mobile.server.connectors.whatsapp.statusReactionsDescription":
     "메시지가 도착하면 OpenBot이 👀로, 답변이 준비되면 ✅로 반응해요. 반응을 보내지 않으려면 끄세요.",
@@ -1107,6 +1143,11 @@ export const messages = {
   "mobile.server.providers.pool": "계정 풀 사용",
   "mobile.server.providers.poolHint":
     "에이전트는 사용량 한도에 가까워질 때까지 한 계정을 쓰고, 그다음 한도가 가장 먼저 초기화되는 계정을 써요.",
+  "mobile.server.providers.poolStrategy": "계정 사용 방식",
+  "mobile.server.providers.poolFillFirst": "먼저 채우기",
+  "mobile.server.providers.poolSpread": "분산",
+  "mobile.server.providers.poolSpreadHint":
+    "에이전트가 사용량이 가장 많이 남은 계정에 나뉘어요. 다른 계정에 여유가 훨씬 많을 때만 에이전트가 계정을 바꿔요.",
   "mobile.server.providers.accountsPooledHint":
     "에이전트가 이 계정들을 함께 써요. 새 계정은 이 휴대폰에서 계정 페이지로 로그인해요.",
   "mobile.server.providers.accountsPooledOnComputer":
@@ -1304,6 +1345,7 @@ export const messages = {
   "mobile.server.planLimits.windowLeft": "{window} {percent}% 남음",
   "mobile.server.planLimits.resetsAt": "{time} 초기화",
   "mobile.server.planLimits.empty": "한도를 보고한 제공자가 아직 없어요.",
+  "mobile.server.planLimits.notReported": "사용량 정보 없음",
   "mobile.server.planLimits.more": "+{number}",
   "mobile.server.planLimits.window.limit": "한도",
   "mobile.server.planLimits.window.weekly": "주간",

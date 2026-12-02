@@ -1,3 +1,4 @@
+import { CHAT_HTML_PREVIEW_POLICY } from "./chat-preview";
 import { INPUT_LIMITS } from "./input-limits";
 import { type AvatarColor, isAvatarColor } from "./ipc-agent-identity";
 import { isBoundedString, isIdentifier } from "./ipc-bounded-values";
@@ -414,6 +415,11 @@ const src=image.currentSrc||image.src;
 if(!event.defaultPrevented&&src)send({method:"${CHAT_VISUAL_OPEN_IMAGE}",params:{src,name:image.alt||image.title||""}});
 });
 });
+const jump=(fragment)=>{
+const target=document.getElementById(decodeURIComponent(fragment.slice(1)));
+if(target)target.scrollIntoView();
+else if(fragment.length>1)location.replace(location.href.split("#")[0]+fragment);
+};
 document.addEventListener("click",(event)=>{
 if(event.button!==0||!(event.target instanceof Element))return;
 const link=event.target.closest("a[href],area[href]");
@@ -421,8 +427,7 @@ if(!link)return;
 const href=link.getAttribute("href")||"";
 if(href.startsWith("#")){
 event.preventDefault();
-const target=document.getElementById(decodeURIComponent(href.slice(1)));
-if(target)target.scrollIntoView();
+jump(href);
 return;
 }
 if(!event.isTrusted)return;
@@ -430,8 +435,7 @@ let url;
 try{url=new URL(link.getAttribute("href"),document.baseURI);}catch{return;}
 if(url.hash&&url.href.split("#")[0]===location.href.split("#")[0]){
 event.preventDefault();
-const target=document.getElementById(decodeURIComponent(url.hash.slice(1)));
-if(target)target.scrollIntoView();
+jump(url.hash);
 return;
 }
 if(url.protocol!=="http:"&&url.protocol!=="https:")return;
@@ -519,4 +523,28 @@ export function chatVisualDocument(html: string, options: ChatVisualDocumentOpti
     }
   }
   return `<!doctype html><html><head>${head}</head><body>${html}</body></html>`;
+}
+
+export const CHAT_VISUAL_STATIC_SANDBOX = "";
+
+export const CHAT_VISUAL_STATIC_PARAMETER = "static";
+
+export const CHAT_VISUAL_STATIC_APPEARANCE_PARAMETER = "appearance";
+
+export function chatVisualStaticFrameUrl(src: string, appearance: ChatVisualAppearance): string {
+  const base = src.split("#", 1)[0] ?? src;
+  return `${base}${base.includes("?") ? "&" : "?"}${CHAT_VISUAL_STATIC_PARAMETER}=1&${CHAT_VISUAL_STATIC_APPEARANCE_PARAMETER}=${appearance}`;
+}
+
+const RESOURCE_HINT =
+  /<link\b[^>]*\brel\s*=\s*["']?[^"'>]*\b(?:dns-prefetch|preconnect|prefetch|prerender|preload|modulepreload)\b[^>]*>/giu;
+
+export const CHAT_VISUAL_NO_DNS_PREFETCH = '<meta http-equiv="x-dns-prefetch-control" content="off">';
+
+export function withoutResourceHints(html: string): string {
+  return html.replace(RESOURCE_HINT, "");
+}
+
+export function chatVisualStaticDocument(html: string, options: ChatVisualDocumentOptions = {}): string {
+  return `<!doctype html><meta http-equiv="Content-Security-Policy" content="${CHAT_HTML_PREVIEW_POLICY}">${CHAT_VISUAL_NO_DNS_PREFETCH}${chatVisualDocument(withoutResourceHints(html), { ...options, bootstrap: false })}`;
 }

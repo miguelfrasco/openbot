@@ -235,6 +235,9 @@ export const messages = {
   "server.rail.delete": "서버 삭제",
   "server.rail.hide": "서버 숨기기",
   "server.rail.showLocal": "{name} 표시",
+  "server.rail.hiddenServers": "숨긴 서버",
+  "server.rail.hideFailed": "{name}을(를) 숨길 수 없습니다",
+  "server.rail.showFailed": "{name}을(를) 표시할 수 없습니다",
   "server.plan.daysLeft": {
     other: "{count}일",
   },
@@ -353,6 +356,7 @@ export const messages = {
     "소유자와 관리자에게 CRM 페이지를 보여 주고, 에이전트가 CRM을 읽게 하며, Stripe를 동기화합니다. 끄더라도 데이터는 남습니다.",
   "server.settings.agentDefaultsTitle": "에이전트 기본값",
   "server.settings.threadsCard": "스레드 및 시간대",
+  "server.settings.creditsCard": "크레딧",
   "server.settings.memoryTitle": "메모리",
   "server.settings.memoryDescription": "이 서버의 에이전트가 기억하고 배우는 내용을 설정해요.",
   "server.settings.memoriesCard": "메모리",
@@ -424,6 +428,11 @@ export const messages = {
   "server.settings.agentTaskLimit": "에이전트별 병렬 스레드",
   "server.settings.agentTaskLimitDescription": "자체 제한이 없는 각 에이전트가 동시에 실행할 수 있는 스레드 수입니다.",
   "server.settings.agentTaskLimitDefault": "기본값({count})",
+  "server.settings.mediaApprovalCredits": "다음 값을 넘으면 확인",
+  "server.settings.mediaApprovalCreditsUnit": "크레딧",
+  "server.settings.mediaApprovalCreditsLoadFailed": "이 서버의 크레딧 승인 한도를 불러오지 못했어요.",
+  "server.settings.mediaApprovalAgents": "에이전트의 크레딧 사용 허용",
+  "server.settings.mediaApprovalAsk": "크레딧이 필요할 때 묻기",
   "server.settings.memoryLimit": "에이전트당 메모리 수",
   "server.settings.memoryLimitDescription": "이 서버의 각 에이전트가 보관할 수 있는 메모리 수예요.",
   "server.settings.memoryLimitLoadFailed": "이 서버의 메모리 한도를 불러올 수 없었어요.",
@@ -806,4 +815,8 @@ export const messages = {
   "server.ownerTransfer.accepted": "이제 {server}의 소유자예요",
   "server.ownerTransfer.acceptFailed": "소유권 이전을 수락하지 못했어요.",
   "server.ownerTransfer.declineFailed": "소유권 이전을 거절하지 못했어요.",
+  "server.settings.privacyTitle": "개인정보",
+  "server.settings.remoteChatContent": "채팅에서 원격 콘텐츠 불러오기",
+  "server.settings.remoteChatContentDescription":
+    "채팅에서 다른 웹사이트의 콘텐츠를 불러오는 그림, 사이트 아이콘, 다이어그램, 페이지를 표시합니다. 끄면 이 콘텐츠는 클릭한 후에만 불러오므로 다른 웹사이트는 채팅이 열린 것을 알 수 없습니다. 이 서버의 모든 사람에게 적용됩니다.",
 } as const satisfies PartialTranslation<typeof source>;

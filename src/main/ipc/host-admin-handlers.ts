@@ -7,6 +7,7 @@ import {
   decodeHostBrowsingMemory,
   decodeHostMemoryReview,
   decodeHostPersonality,
+  decodeHostRemoteChatContent,
   decodeHostSignalHomeSettings,
   decodeHostSkillLearning,
   decodeHostTimezoneSettings,
@@ -25,6 +26,7 @@ import {
   hostAgentMemoryLimit,
   hostBrowsingMemory,
   hostMemoryReview,
+  hostRemoteChatContent,
   hostSkillLearning,
   isClaudeCompactWindowTokens,
   isPromptCacheTtl,
@@ -33,6 +35,7 @@ import {
   LEGACY_RESPONSE_STYLE,
   LOCAL_SERVER_ID,
   type MachineAlertSettings,
+  type MediaApprovalCreditsUpdate,
   PROVIDER_ENVIRONMENT_LIMITS,
   type PromptCacheTtl,
   type ProviderEnvironmentProvider,
@@ -42,6 +45,7 @@ import {
   parseAgentAccessChange,
   parseHostTurnLimitsInput,
   parseHostVoiceModelChange,
+  parseMediaApprovalCreditsUpdate,
   parseProviderModelVisibilityChange,
   parseProviderModelVisibilityProvider,
   parseSignalHomeChoice,
@@ -116,6 +120,11 @@ import {
   MACHINE_RESOURCES_CAPABILITY,
   MACHINE_RESOURCES_ROUTES,
 } from "@openbot/contracts/team-protocol/machine-resources-v1";
+import {
+  decodeMediaApprovalCreditsResponse,
+  MEDIA_APPROVAL_CREDITS_CAPABILITY,
+  MEDIA_APPROVAL_CREDITS_ROUTES,
+} from "@openbot/contracts/team-protocol/media-approval-credits-v1";
 import { MEMORY_REVIEW_CAPABILITY, MEMORY_REVIEW_ROUTES } from "@openbot/contracts/team-protocol/memory-review-v1";
 import {
   MODEL_VISIBILITY_CAPABILITY,
@@ -130,6 +139,10 @@ import {
   PROVIDER_ENVIRONMENT_CAPABILITY,
   PROVIDER_ENVIRONMENT_ROUTES,
 } from "@openbot/contracts/team-protocol/provider-environment-v1";
+import {
+  REMOTE_CHAT_CONTENT_CAPABILITY,
+  REMOTE_CHAT_CONTENT_ROUTES,
+} from "@openbot/contracts/team-protocol/remote-chat-content-v1";
 import { SERVER_AUDIT_CAPABILITY, SERVER_AUDIT_ROUTES } from "@openbot/contracts/team-protocol/server-audit-v1";
 import { SKILL_LEARNING_CAPABILITY, SKILL_LEARNING_ROUTES } from "@openbot/contracts/team-protocol/skill-learning-v1";
 import { sourceText } from "@openbot/i18n/source";
@@ -146,10 +159,12 @@ import type { HostSignalHomeService } from "../host-signal-home";
 import type { HostTurnLimitsPreferenceStore } from "../host-turn-limits-preference-store";
 import type { HostVoiceModelService } from "../host-voice-model";
 import type { MachineAlertMonitor } from "../machine-alerts";
+import type { MediaApprovalCreditsControl } from "../media-approval-credits-preference-store";
 import type { MemoryReviewPreferenceStore } from "../memory-review-preference-store";
 import type { ModelVisibility } from "../model-visibility";
 import type { PromptCacheTtlPreferenceStore } from "../prompt-cache-ttl-preference-store";
 import type { ProviderEnvironmentControl } from "../provider-environment-store";
+import type { RemoteChatContentPreferenceStore } from "../remote-chat-content-preference-store";
 import { acceptEmpty, decodeHostReleaseStatusFromHost, type ResponseDecoder } from "../remote-host-decoding";
 import type { RemoteRequestInit } from "../remote-server-client";
 import type { RemoteWorkflowError } from "../remote-service-effects";
@@ -192,10 +207,12 @@ interface HostAdminIpcDependencies {
   memoryReview: MemoryReviewPreferenceStore;
   skillLearning: SkillLearningPreferenceStore;
   browsingMemory: BrowsingMemoryPreferenceStore;
+  remoteChatContent: RemoteChatContentPreferenceStore;
   machineAlerts: Pick<MachineAlertMonitor, "alerts" | "setAlerts" | "canBeResponsible">;
   promptCacheTtl: Pick<PromptCacheTtlPreferenceStore, "get" | "set">;
   claudeUserSetup: ClaudeUserSetupControl;
   cacheExpiryCompaction: CacheExpiryCompactionControl;
+  mediaApprovalCredits: MediaApprovalCreditsControl;
   claudeCompactWindow: ClaudeCompactWindowControl;
   providerEnvironment: Pick<ProviderEnvironmentControl, "get" | "set">;
   modelVisibility: Pick<ModelVisibility, "settings" | "set">;
@@ -222,10 +239,12 @@ export function hostAdminIpcHandlers({
   memoryReview,
   skillLearning,
   browsingMemory,
+  remoteChatContent,
   machineAlerts,
   promptCacheTtl,
   claudeUserSetup,
   cacheExpiryCompaction,
+  mediaApprovalCredits,
   claudeCompactWindow,
   providerEnvironment,
   modelVisibility,
@@ -287,6 +306,14 @@ export function hostAdminIpcHandlers({
       throw new Error(sourceText("error.team.skillLearningUnsupported"));
     return runCauseEffect(remoteServers.request(serverId, route, decodeHostSkillLearning, { method: "POST", body }));
   }
+  function remoteChatContentRequest(serverId: string, route: string, body: { enabled?: boolean }) {
+    if (!remoteServers.supportsCapability(serverId, REMOTE_CHAT_CONTENT_CAPABILITY))
+      return Promise.resolve(hostRemoteChatContent({ enabled: false }));
+    return runCauseEffect(
+      remoteServers.request(serverId, route, decodeHostRemoteChatContent, { method: "POST", body }),
+    );
+  }
+
   function remoteBrowsingMemory(serverId: string, route: string, body: { enabled?: boolean }) {
     if (!remoteServers.supportsCapability(serverId, BROWSING_MEMORY_CAPABILITY))
       throw new Error(sourceText("error.team.browsingMemoryUnsupported"));
@@ -316,6 +343,13 @@ export function hostAdminIpcHandlers({
       throw new Error(sourceText("error.team.cacheExpiryCompactionUnsupported"));
     return runCauseEffect(
       remoteServers.request(serverId, route, decodeCacheExpiryCompactionResponse, { method: "POST", body }),
+    );
+  }
+  function remoteMediaApprovalCredits(serverId: string, route: string, body: MediaApprovalCreditsUpdate) {
+    if (!remoteServers.supportsCapability(serverId, MEDIA_APPROVAL_CREDITS_CAPABILITY))
+      throw new Error(sourceText("error.team.mediaApprovalCreditsUnsupported"));
+    return runCauseEffect(
+      remoteServers.request(serverId, route, decodeMediaApprovalCreditsResponse, { method: "POST", body }),
     );
   }
   function remoteClaudeCompactWindow(serverId: string, route: string, body: { tokens?: number | null }) {
@@ -559,6 +593,18 @@ export function hostAdminIpcHandlers({
         local: async (enabled) => hostBrowsingMemory(await runCauseEffect(browsingMemory.set({ enabled }))),
         remote: (enabled, serverId) => remoteBrowsingMemory(serverId, BROWSING_MEMORY_ROUTES.update, { enabled }),
       }),
+      getRemoteChatContent: scopedQueryHandler({
+        local: () => hostRemoteChatContent(remoteChatContent.get()),
+        remote: (serverId) => remoteChatContentRequest(serverId, REMOTE_CHAT_CONTENT_ROUTES.settings, {}),
+      }),
+      setRemoteChatContent: scopedHandler(parseRemoteChatContentEnabled, {
+        local: async (enabled) => hostRemoteChatContent(await runCauseEffect(remoteChatContent.set({ enabled }))),
+        remote: (enabled, serverId) => {
+          if (!remoteServers.supportsCapability(serverId, REMOTE_CHAT_CONTENT_CAPABILITY))
+            throw new Error(sourceText("error.team.remoteChatContentUnsupported"));
+          return remoteChatContentRequest(serverId, REMOTE_CHAT_CONTENT_ROUTES.update, { enabled });
+        },
+      }),
       getMachineAlerts: scopedQueryHandler({
         local: () => machineAlerts.alerts(),
         remote: (serverId) => remoteMachineAlerts(serverId, MACHINE_RESOURCES_ROUTES.alerts, {}),
@@ -595,6 +641,15 @@ export function hostAdminIpcHandlers({
         local: (enabled) => runCauseEffect(cacheExpiryCompaction.set(enabled)),
         remote: (enabled, serverId) =>
           remoteCacheExpiryCompaction(serverId, CACHE_EXPIRY_COMPACTION_ROUTES.update, { enabled }),
+      }),
+      getMediaApprovalCredits: scopedQueryHandler({
+        local: () => mediaApprovalCredits.get(),
+        remote: (serverId) => remoteMediaApprovalCredits(serverId, MEDIA_APPROVAL_CREDITS_ROUTES.settings, {}),
+      }),
+      setMediaApprovalCredits: scopedHandler(parseMediaApprovalCredits, {
+        local: (update) => runCauseEffect(mediaApprovalCredits.set(update)),
+        remote: (update, serverId) =>
+          remoteMediaApprovalCredits(serverId, MEDIA_APPROVAL_CREDITS_ROUTES.update, update),
       }),
       getClaudeCompactWindow: scopedQueryHandler({
         local: () => claudeCompactWindow.get(),
@@ -687,6 +742,12 @@ function parseCacheExpiryCompaction(value: unknown): boolean {
   return value;
 }
 
+function parseMediaApprovalCredits(value: unknown): MediaApprovalCreditsUpdate {
+  const update = parseMediaApprovalCreditsUpdate(value);
+  if (!update) throw new Error("Invalid media approval credits.");
+  return update;
+}
+
 function parseClaudeCompactWindow(value: unknown): number | null {
   if (!isClaudeCompactWindowTokens(value)) throw new Error("Invalid Claude compaction size.");
   return value;
@@ -732,6 +793,11 @@ function parseMemoryReviewCount(value: unknown): number {
 
 function parseSkillLearningText(value: unknown): string {
   if (typeof value !== "string" || !value || value.length > 32) throw new Error("Skill learning mode is required.");
+  return value;
+}
+
+function parseRemoteChatContentEnabled(value: unknown): boolean {
+  if (typeof value !== "boolean") throw new Error(sourceText("error.team.remoteChatContentRequired"));
   return value;
 }
 

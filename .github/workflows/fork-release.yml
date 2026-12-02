@@ -1,0 +1,88 @@
+name: Fork release (linux arm64)
+
+# Publishes the GitHub Release that hosted servers on this fork update from
+# (openbot-hosted-update reads https://github.com/miguelfrasco/openbot/releases).
+# The official AppImage of the same version is repacked with this fork's app code
+# (scripts/fork/repack-linux-release.mjs), so Electron, native modules and provider
+# runtimes stay byte-for-byte upstream.
+#
+# Run it by pushing a tag vX.Y.Z (must match package.json) or from the Actions tab.
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to release, for example v0.81.3 (the tag must already exist on this fork)"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fork-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'miguelfrasco/openbot'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+
+      - name: Check the version
+        id: version
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Tag $TAG is not vX.Y.Z." >&2; exit 1; }
+          [ "$(node -p 'require("./package.json").version')" = "$version" ] ||
+            { echo "package.json is not version $version." >&2; exit 1; }
+          grep -qx 'RELEASES=https://github.com/miguelfrasco/openbot/releases' scripts/hosting/openbot-hosted-update ||
+            { echo "openbot-hosted-update does not read the fork releases." >&2; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+
+      - name: Install squashfs-tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends --yes squashfs-tools
+
+      - name: Test Auto model routing
+        run: bunx vitest run src/backend/agent/auto-model
+
+      - name: Build app code
+        run: bun run build
+
+      - name: Repack the official arm64 AppImage
+        run: node scripts/fork/repack-linux-release.mjs "${{ steps.version.outputs.version }}" arm64 release
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="${{ steps.version.outputs.version }}"
+          artifacts=(release/OpenBot-$version-arm64.AppImage release/latest-linux-arm64.yml release/SHA256SUMS-linux-arm64.txt)
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${artifacts[@]}" --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$TAG" --draft=false --prerelease=false --latest --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" "${artifacts[@]}" \
+              --repo "$GITHUB_REPOSITORY" \
+              --verify-tag \
+              --latest \
+              --title "OpenBot $TAG + Auto (fork)" \
+              --notes "Upstream OpenBot $TAG (nightly-labs/openbot) with this fork's Claude Auto and Codex Auto model routing. Hosted servers on this fork update from this release. See FORK.md."
+          fi

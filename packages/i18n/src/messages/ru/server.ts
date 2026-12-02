@@ -234,6 +234,9 @@ export const messages = {
   "server.rail.delete": "Удалить сервер",
   "server.rail.hide": "Скрыть сервер",
   "server.rail.showLocal": "Показать {name}",
+  "server.rail.hiddenServers": "Скрытые серверы",
+  "server.rail.hideFailed": "Не удалось скрыть {name}",
+  "server.rail.showFailed": "Не удалось показать {name}",
   "server.plan.daysLeft": {
     one: "{count} день",
     few: "{count} дня",
@@ -362,6 +365,7 @@ export const messages = {
     "Показывать страницу CRM владельцам и администраторам, разрешить агентам читать CRM и синхронизировать Stripe. При выключении данные сохраняются.",
   "server.settings.agentDefaultsTitle": "Настройки агентов по умолчанию",
   "server.settings.threadsCard": "Ветки и часовой пояс",
+  "server.settings.creditsCard": "Кредиты",
   "server.settings.memoryTitle": "Память",
   "server.settings.memoryDescription": "Что агенты на этом сервере запоминают и чему учатся.",
   "server.settings.memoriesCard": "Воспоминания",
@@ -436,6 +440,11 @@ export const messages = {
   "server.settings.agentTaskLimitDescription":
     "Сколько веток одновременно может выполнять каждый агент без собственного ограничения.",
   "server.settings.agentTaskLimitDefault": "По умолчанию ({count})",
+  "server.settings.mediaApprovalCredits": "Спрашивать, если больше",
+  "server.settings.mediaApprovalCreditsUnit": "кредитов",
+  "server.settings.mediaApprovalCreditsLoadFailed": "Не удалось загрузить порог подтверждения кредитов этого сервера.",
+  "server.settings.mediaApprovalAgents": "Агенты могут использовать кредиты",
+  "server.settings.mediaApprovalAsk": "Спрашивать, когда нужны кредиты",
   "server.settings.memoryLimit": "Записей памяти на агента",
   "server.settings.memoryLimitDescription": "Сколько записей памяти может хранить каждый агент на этом сервере.",
   "server.settings.memoryLimitLoadFailed": "Не удалось загрузить лимит памяти этого сервера.",
@@ -795,4 +804,8 @@ export const messages = {
   "server.ownerTransfer.accepted": "Теперь вы владелец сервера {server}",
   "server.ownerTransfer.acceptFailed": "Не удалось принять передачу.",
   "server.ownerTransfer.declineFailed": "Не удалось отклонить передачу.",
+  "server.settings.privacyTitle": "Конфиденциальность",
+  "server.settings.remoteChatContent": "Загружать внешний контент в чатах",
+  "server.settings.remoteChatContentDescription":
+    "Показывать в чатах изображения, значки сайтов, диаграммы и страницы, которые загружают контент с других сайтов. Когда это выключено, такой контент загружается только после нажатия, поэтому другие сайты не узнают, когда открывается чат. Это действует для всех на этом сервере.",
 } as const satisfies PartialTranslation<typeof source>;

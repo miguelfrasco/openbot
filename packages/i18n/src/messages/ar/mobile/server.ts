@@ -9,6 +9,11 @@ export const messages = {
   "mobile.server.drawer.leaveFailed": "تعذّرت مغادرة {name}",
   "mobile.server.drawer.removeFailed": "تعذّرت إزالة {name}",
   "mobile.server.drawer.deleteFailed": "تعذّر حذف {name}",
+  "mobile.server.drawer.hide": "إخفاء الخادم",
+  "mobile.server.drawer.show": "إظهار الخادم",
+  "mobile.server.drawer.hiddenServers": "الخوادم المخفية",
+  "mobile.server.drawer.hideFailed": "تعذر إخفاء {name}",
+  "mobile.server.drawer.showFailed": "تعذر إظهار {name}",
   "mobile.server.drawer.actionFailed": "تعذّر على OpenBot إكمال هذا الإجراء. أعد المحاولة.",
   "mobile.server.drawer.moveUp": "نقل لأعلى",
   "mobile.server.drawer.moveDown": "نقل لأسفل",
@@ -340,6 +345,8 @@ export const messages = {
   "mobile.server.settings.removeBody":
     "يزيل هذا الخادم من خدمة الحسابات لكل الأعضاء. تبقى الملفات والدردشات على حاسوبه. لاستخدامه مجددًا، سجّله من ذلك الحاسوب.",
   "mobile.server.settings.remove": "إزالة الخادم",
+  "mobile.server.settings.hide": "إخفاء الخادم",
+  "mobile.server.settings.show": "إظهار الخادم",
   "mobile.server.settings.deleteTitle": "هل تريد حذف {name}؟",
   "mobile.server.settings.deleteBody":
     "يوقف OpenBot الخادم على حاسوبه وينقل وكلاءه ودردشاته وملفاته إلى سلة المهملات في ذلك الحاسوب. ويختفي الخادم من قائمة الخوادم على كل أجهزتك.",
@@ -597,11 +604,34 @@ export const messages = {
   "mobile.server.settings.keyChangeFailed": "تعذّر تغيير مفتاح الخادم. أعد المحاولة.",
   "mobile.server.settings.keyOwnerOnly": "يمكن للمالك فقط تغيير مفتاح الخادم.",
   "mobile.server.settings.keyUnsupported": "حدّث OpenBot على هذا الخادم لتغيير مفتاحه من هنا.",
+  "mobile.server.settings.turnLimit": "السلاسل في الوقت نفسه",
+  "mobile.server.settings.turnLimitDescription":
+    "عدد سلاسل الوكلاء التي يمكن تشغيلها في الوقت نفسه على هذا الخادم. السلاسل الأكثر تستخدم ذاكرة أكثر.",
+  "mobile.server.settings.turnLimitAutomatic": "تلقائي ({count})",
+  "mobile.server.settings.turnLimitAutomaticUnlimited": "تلقائي (بلا حد)",
+  "mobile.server.settings.turnLimitUnlimited": "بلا حد",
+  "mobile.server.settings.turnLimitsLoadFailed": "تعذّر تحميل حدود السلاسل لهذا الخادم.",
+  "mobile.server.settings.turnLimitsSaveFailed": "تعذّر حفظ حد السلاسل. أعد المحاولة.",
+  "mobile.server.settings.turnLimitsUnsupported": "حدّث OpenBot على هذا الخادم لتغيير حد السلاسل من هنا.",
+  "mobile.server.settings.agentTaskLimit": "السلاسل المتوازية لكل وكيل",
+  "mobile.server.settings.agentTaskLimitDescription":
+    "عدد السلاسل التي يمكن لكل وكيل ليس له حد خاص تشغيلها في الوقت نفسه.",
+  "mobile.server.settings.agentTaskLimitDefault": "افتراضي ({count})",
   "mobile.server.settings.memoryLimit": "الذكريات لكل وكيل",
   "mobile.server.settings.memoryLimitDescription": "عدد الذكريات التي يمكن لكل وكيل على هذا الخادم الاحتفاظ بها.",
   "mobile.server.settings.memoryLimitLoadFailed": "تعذّر تحميل حد الذاكرة لهذا الخادم.",
   "mobile.server.settings.memoryLimitSaveFailed": "تعذّر حفظ حد الذاكرة. أعد المحاولة.",
   "mobile.server.settings.memoryLimitUnsupported": "حدّث OpenBot على هذا الخادم لتغيير حد الذاكرة من هنا.",
+  "mobile.server.settings.mediaApprovalCredits": "اسأل قبل إنفاق أكثر من",
+  "mobile.server.settings.mediaApprovalCreditsUnit": "رصيد",
+  "mobile.server.settings.mediaApprovalCreditsLoadFailed": "تعذّر تحميل حد الموافقة على الأرصدة لهذا الخادم.",
+  "mobile.server.settings.mediaApprovalCreditsSaveFailed": "تعذّر حفظ حد الموافقة على الأرصدة. أعد المحاولة.",
+  "mobile.server.settings.mediaApprovalCreditsUnsupported":
+    "حدّث OpenBot على هذا الخادم لتغيير حد الموافقة على الأرصدة من هنا.",
+  "mobile.server.settings.mediaApprovalAgents": "يمكن للوكلاء استخدام الأرصدة",
+  "mobile.server.settings.mediaApprovalAgentsSaveFailed": "تعذّر تغيير استخدام الوكلاء للأرصدة. أعد المحاولة.",
+  "mobile.server.settings.mediaApprovalAsk": "اسأل عند الحاجة إلى أرصدة",
+  "mobile.server.settings.mediaApprovalAskSaveFailed": "تعذّر تغيير طلبات الأرصدة. أعد المحاولة.",
   "mobile.server.settings.memoryReview": "مراجعة الذاكرة",
   "mobile.server.settings.memoryReviewDescription":
     "عدد المرات التي يحفظ فيها وكلاء هذا الخادم الحقائق الدائمة من دردشاتهم في الخلفية.",
@@ -625,6 +655,10 @@ export const messages = {
   "mobile.server.settings.browsingMemoryDescription":
     "عندما تتحكم في متصفح الوكيل، يتعلّم الوكيل كيف تعمل المواقع من الصفحات والأزرار التي تستخدمها. لا يُحفظ النص الذي تكتبه.",
   "mobile.server.settings.browsingMemoryLoadFailed": "تعذّر تحميل إعداد التصفّح.",
+  "mobile.server.settings.remoteChatContent": "تحميل المحتوى الخارجي في الدردشات",
+  "mobile.server.settings.remoteChatContentDescription":
+    "عرض الصور وأيقونات المواقع من مواقع ويب أخرى في الدردشات. عند إيقاف هذا الخيار، تظهر كروابط، ولا يتم تحميل المخططات والصفحات إلا عند النقر. ينطبق هذا على الجميع في هذا الخادم.",
+  "mobile.server.settings.remoteChatContentLoadFailed": "تعذّر تحميل إعداد المحتوى الخارجي.",
   "mobile.server.settings.learningSaveFailed": "تعذّر حفظ هذا الإعداد. أعد المحاولة.",
   "mobile.server.settings.learningUnsupported": "حدّث OpenBot على هذا الخادم لتغيير هذا الإعداد من هنا.",
   "mobile.server.settings.responseStyleDescription":
@@ -1252,7 +1286,7 @@ export const messages = {
     "يمكن فقط لدردشة «مراسلة نفسك» والأشخاص الذين تسمح لهم المراسلة. لا يتلقى الآخرون أي رد. عند إيقافه، يرد OpenBot على الأشخاص غير المعروفين برمز.",
   "mobile.server.connectors.whatsapp.workingMessage": "رسالة «جارٍ العمل على ذلك…»",
   "mobile.server.connectors.whatsapp.workingMessageDescription":
-    "يرسلها OpenBot أثناء عمل الوكيل، ثم يستبدلها بالإجابة. ويرسل أيضًا رسالة انتظار عندما ينتظر طلبٌ طلبًا سابقًا. أوقفها لإرسال الإجابة فقط.",
+    "يرسلها OpenBot أثناء عمل الوكيل، ثم يستبدلها بالإجابة. ويرسل أيضًا رسالة انتظار عندما ينتظر طلبٌ طلبًا سابقًا. على الرقم الشخصي، تصل هذه الرسائل إلى دردشة «مراسلة نفسك» فقط. أوقفها لإرسال الإجابة فقط.",
   "mobile.server.connectors.whatsapp.statusReactions": "تفاعلات الحالة",
   "mobile.server.connectors.whatsapp.statusReactionsDescription":
     "يتفاعل OpenBot بـ 👀 عند وصول رسالة، وبـ ✅ عندما تصبح الإجابة جاهزة. أوقفها لعدم إرسال أي تفاعلات.",
@@ -1466,6 +1500,11 @@ export const messages = {
   "mobile.server.providers.pool": "تجميع الحسابات",
   "mobile.server.providers.poolHint":
     "يستخدم الوكلاء حسابًا واحدًا حتى يقترب من حد الاستخدام، ثم الحساب الذي يُعاد تعيين حده أولًا.",
+  "mobile.server.providers.poolStrategy": "طريقة الاستخدام",
+  "mobile.server.providers.poolFillFirst": "ملء الأول أولًا",
+  "mobile.server.providers.poolSpread": "توزيع",
+  "mobile.server.providers.poolSpreadHint":
+    "يتوزع الوكلاء على الحسابات التي بقي فيها أكبر قدر من الاستخدام. لا يغيّر الوكيل حسابه إلا عندما يكون لدى حساب آخر مساحة أكبر بكثير.",
   "mobile.server.providers.accountsPooledHint":
     "يتشارك الوكلاء هذه الحسابات. يسجّل الحساب الجديد الدخول في صفحته على هذا الهاتف.",
   "mobile.server.providers.accountsPooledOnComputer": "يتشارك الوكلاء هذه الحسابات. أضف حسابًا في OpenBot على حاسوب.",
@@ -1842,6 +1881,7 @@ export const messages = {
   "mobile.server.planLimits.windowLeft": "{window} متبقٍّ {percent}%",
   "mobile.server.planLimits.resetsAt": "يُعاد التعيين {time}",
   "mobile.server.planLimits.empty": "لم يُبلغ أي مزوّد عن حدوده بعد.",
+  "mobile.server.planLimits.notReported": "لا توجد قراءة للاستخدام",
   "mobile.server.planLimits.more": "+{number}",
   "mobile.server.planLimits.window.limit": "الحد",
   "mobile.server.planLimits.window.weekly": "أسبوعي",

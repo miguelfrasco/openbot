@@ -86,6 +86,10 @@ export function MobileChatView({
     (agentId: string, input: RespondToPromptInput) => workspace().respondToPrompt(agentId, input),
     [workspace],
   );
+  useEffect(
+    () => workspace().syncCollections.conversationLogs.retain(agent.serverId, agent.id),
+    [workspace, agent.serverId, agent.id],
+  );
   const covered = useCoveredByScreen();
   const shownConversation = useRef<ReturnType<typeof conversationStore.get>>(undefined);
   const subscribe = useCallback(
@@ -465,12 +469,17 @@ export function MobileChatView({
       workChannel && workActivity ? (
         <>
           {signInProvider ? <ChatProviderSignInRow serverId={agent.serverId} provider={signInProvider} /> : null}
-          <ChatChannelWorkRow channel={workChannel} activity={workActivity} serverId={agent.serverId} />
+          <ChatChannelWorkRow
+            channel={workChannel}
+            activity={workActivity}
+            agentId={agent.id}
+            serverId={agent.serverId}
+          />
         </>
       ) : signInProvider ? (
         <ChatProviderSignInRow serverId={agent.serverId} provider={signInProvider} />
       ) : null,
-    [workChannel, workActivity, agent.serverId, signInProvider],
+    [workChannel, workActivity, agent.id, agent.serverId, signInProvider],
   );
   return (
     <ChatView

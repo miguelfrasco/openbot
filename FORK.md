@@ -8,6 +8,7 @@ This repository tracks [nightly-labs/openbot](https://github.com/nightly-labs/op
 | --- | --- | --- |
 | Auto model | Pick a fixed model per agent | **Claude Auto** and **Codex Auto** (`model` id `auto`) pick model tier and reasoning effort per turn on subscription providers |
 | `install-server.sh` | Downloads from `nightly-labs/openbot` releases | Honors `OPENBOT_RELEASES_URL` so a server can install fork builds |
+| Hosted updates | `openbot-hosted-update` and the in-app update check read `nightly-labs/openbot` releases | Both read `miguelfrasco/openbot` releases (`scripts/hosting/openbot-hosted-update`, `UPDATE_RELEASES_URL` in `src/main/download-url.ts`) |
 | Release branch | `main` only | `miguel-release` fast-forwards when [Fork upstream sync](.github/workflows/fork-upstream-sync.yml) succeeds |
 | Container image | `ghcr.io/nightly-labs/openbot` | `ghcr.io/miguelfrasco/openbot` on successful sync |
 | GitHub Releases | Upstream publishes all desktop targets | This fork publishes **linux arm64** AppImage, `latest-linux-arm64.yml`, and checksums for Pi and arm64 servers |
@@ -37,6 +38,29 @@ Workflow: `.github/workflows/fork-upstream-sync.yml`
 6. The release job installs Codex, Claude, and Grok provider runtimes (same as upstream Linux arm64), builds `dist:linux:arm64`, checks the package and updater metadata, and publishes a [GitHub Release](https://github.com/miguelfrasco/openbot/releases) with the AppImage, `latest-linux-arm64.yml`, and `SHA256SUMS-linux-arm64.txt` (`install-server.sh` and the in-app updater read these).
 7. Push `ghcr.io/miguelfrasco/openbot:<tag>`, `:<version>`, and `:latest`.
 8. On conflict or test failure, open a GitHub issue labeled `upstream-sync` and leave `miguel-release` unchanged.
+
+## Fork releases (hosted servers)
+
+Hosted servers (`openbot-hosted-update`) fetch `https://github.com/miguelfrasco/openbot/releases/latest/download/latest-linux-arm64.yml`, then `download/v<version>/OpenBot-<version>-arm64.AppImage`, and check its SHA-512. The version must be plain `X.Y.Z` (no suffix) and newer than the installed one by `sort -V`; the AppImage's `X-AppImage-Version` must match.
+
+To publish a release after a sync to upstream `vX.Y.Z`:
+
+1. Merge the sync into `main` (package.json at `X.Y.Z`).
+2. Push the tag: `git tag vX.Y.Z <main commit> && git push origin vX.Y.Z`. The [Fork release](.github/workflows/fork-release.yml) workflow builds `out/`, repacks the official `vX.Y.Z` arm64 AppImage with it (`scripts/fork/repack-linux-release.mjs`), and publishes `OpenBot-X.Y.Z-arm64.AppImage`, `latest-linux-arm64.yml` and `SHA256SUMS-linux-arm64.txt` as the latest release.
+
+Local equivalent: `bun install --frozen-lockfile && bun run build && node scripts/fork/repack-linux-release.mjs X.Y.Z arm64 release` (needs `squashfs-tools`).
+
+Docker image for Pi containers (on the Pi, from the release AppImage):
+
+```bash
+mkdir -p ~/openbot-image-X.Y.Z && cd ~/openbot-image-X.Y.Z
+curl -fLO https://github.com/miguelfrasco/openbot/releases/download/vX.Y.Z/OpenBot-X.Y.Z-arm64.AppImage
+curl -fLO https://github.com/miguelfrasco/openbot/releases/download/vX.Y.Z/SHA256SUMS-linux-arm64.txt
+sha256sum -c SHA256SUMS-linux-arm64.txt
+mv OpenBot-X.Y.Z-arm64.AppImage OpenBot.AppImage
+curl -fLo Dockerfile https://raw.githubusercontent.com/miguelfrasco/openbot/vX.Y.Z/docker/Dockerfile
+sudo docker build --platform linux/arm64 --build-arg VERSION=X.Y.Z-auto --build-arg REVISION=<commit> -t openbot-fork:X.Y.Z-auto .
+```
 
 ## Install from fork builds
 
