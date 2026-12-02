@@ -25,7 +25,12 @@ import { listenLoopback } from "./listen-loopback";
 import { RemoteDesktopOperationError } from "./remote-desktop-effects";
 import { remoteDesktopKeyboardScript } from "./remote-desktop-keyboard";
 import { remoteDesktopPasteScript } from "./remote-desktop-paste";
-import type { RemoteDesktopRuntimePaths } from "./remote-desktop-runtime-artifact";
+import {
+  displayMacosVersion,
+  isMacosOlderThan,
+  type RemoteDesktopRuntimePaths,
+  readRuntimeMinimumMacosVersion,
+} from "./remote-desktop-runtime-artifact";
 import { remoteDesktopStreamWatchScript } from "./remote-desktop-stream-watch";
 import { RemoteWorkflowError, remoteCall } from "./remote-service-effects";
 import {
@@ -40,6 +45,8 @@ import { rawDataSize, rawDataText } from "./ws-raw-data";
 
 const GRANT_TTL_MS = 60_000;
 const REMOTE_DESKTOP_MAX_SESSIONS = 4;
+const MAC_SCREEN_WAKE_TIMEOUT_MS = 2_000;
+const MAC_SCREEN_WAKE_POLL_MS = 100;
 const VIEWER_COOKIE = "openbotRemoteViewer";
 const MAX_PENDING_STREAM_FRAMES = 32;
 const MAX_PENDING_STREAM_BYTES = 1_048_576;
@@ -72,6 +79,7 @@ export type RemoteScreenGatewayCreateRuntime = (
 
 interface RemoteScreenGatewayOptions {
   platform: "darwin" | "win32" | "linux";
+  systemVersion?: string | undefined;
   sessionEnvironment?: Readonly<Record<string, string | undefined>>;
   unattended: boolean;
   runtimePaths: RemoteDesktopRuntimePaths | null;
@@ -81,6 +89,7 @@ interface RemoteScreenGatewayOptions {
   getDisplayScreenOrigin?: ((displayId: string) => { x: number; y: number } | undefined) | undefined;
   sessionDisconnected?: (() => boolean) | undefined;
   screenLocked?: (() => boolean) | undefined;
+  wakeScreen?: (() => void) | undefined;
   getIceServers: () => Effect.Effect<RemoteDesktopIceServer[], RemoteWorkflowError>;
   createRuntime?: RemoteScreenGatewayCreateRuntime;
   audit?: (event: RemoteScreenAuditEvent) => void;
@@ -152,7 +161,7 @@ class ScreenDependencies extends Context.Service<
 export class RemoteScreenGateway {
   readonly #options: Required<Pick<RemoteScreenGatewayOptions, "createRuntime" | "audit" | "now">> &
     Omit<RemoteScreenGatewayOptions, "createRuntime" | "audit" | "now">;
-  readonly #webSockets = new webSockets.WebSocketServer({ noServer: true });
+  readonly #webSockets = new webSockets.WebSocketServer({ noServer: true, maxPayload: MAX_PENDING_STREAM_BYTES });
   readonly #localTestServers = new Map<string, Server>();
   readonly #sessions = new Map<string, ManagedRemoteScreenSession>();
   readonly #pendingStreamStarts: Array<{ sessionId: string; start: () => void }> = [];
@@ -175,6 +184,7 @@ export class RemoteScreenGateway {
   #screenRecordingDenied = false;
   #activeStreamStart: { sessionId: string; timeout: ReturnType<typeof setTimeout> } | null = null;
   #linuxWithoutX11: boolean;
+  #macosUpdate: RemoteScreenError | null | undefined;
 
   constructor(options: RemoteScreenGatewayOptions) {
     this.#options = {
@@ -244,6 +254,11 @@ export class RemoteScreenGateway {
         this.#options.platform !== "darwin"
           ? sourceText("status.remote.setupMacOnly")
           : sourceText("status.remote.setupInstallHost");
+      return result;
+    }
+    const macosUpdate = yield* this.#macosUpdateRequired();
+    if (macosUpdate) {
+      result.message = macosUpdate.message;
       return result;
     }
     yield* Effect.acquireUseRelease(
@@ -509,6 +524,20 @@ export class RemoteScreenGateway {
     (operation) => this.#provide(operation),
   ).bind(this);
 
+  readonly #macScreenStaysLocked = Effect.fn("RemoteScreenGateway.macScreenStaysLocked")(function* (
+    this: RemoteScreenGateway,
+  ) {
+    const { screenLocked, wakeScreen } = this.#options;
+    if (!screenLocked?.()) return false;
+    if (!wakeScreen) return true;
+    wakeScreen();
+    for (let waitedMs = 0; waitedMs < MAC_SCREEN_WAKE_TIMEOUT_MS; waitedMs += MAC_SCREEN_WAKE_POLL_MS) {
+      yield* Effect.sleep(MAC_SCREEN_WAKE_POLL_MS);
+      if (!screenLocked()) return false;
+    }
+    return true;
+  }).bind(this);
+
   readonly #createSession = Effect.fn("RemoteScreenGateway.createSession")(function* (
     this: RemoteScreenGateway,
     input: RemoteScreenSessionRequest,
@@ -529,12 +558,14 @@ export class RemoteScreenGateway {
         cause: new RemoteScreenError(503, "host_unavailable", sourceText("error.remote.runtimeMissing")),
       });
     }
+    const macosUpdate = yield* this.#macosUpdateRequired();
+    if (macosUpdate) return yield* new RemoteWorkflowError({ cause: macosUpdate });
     if (this.#options.platform === "win32" && this.#options.sessionDisconnected?.()) {
       return yield* new RemoteWorkflowError({
         cause: new RemoteScreenError(503, "host_unavailable", sourceText("error.remote.windowsSessionDisconnected")),
       });
     }
-    if (this.#options.platform === "darwin" && this.#options.screenLocked?.()) {
+    if (this.#options.platform === "darwin" && (yield* this.#macScreenStaysLocked())) {
       return yield* new RemoteWorkflowError({
         cause: new RemoteScreenError(503, "host_unavailable", sourceText("error.remote.macScreenLocked")),
       });
@@ -1084,6 +1115,8 @@ export class RemoteScreenGateway {
     const paths = this.#options.runtimePaths;
     if (!paths || this.#linuxWithoutX11)
       return yield* new RemoteWorkflowError({ cause: new Error(sourceText("error.remote.runtimeUnavailable")) });
+    const macosUpdate = yield* this.#macosUpdateRequired();
+    if (macosUpdate) return yield* new RemoteWorkflowError({ cause: macosUpdate });
     const dependencies = yield* ScreenDependencies;
     if (!this.#runtime) {
       const onDiagnostic = this.#options.onDiagnostic;
@@ -1113,6 +1146,25 @@ export class RemoteScreenGateway {
       .pipe(Effect.mapError(({ cause }: RemoteDesktopOperationError) => new RemoteWorkflowError({ cause })));
     this.#selectedDisplayId = this.#runtimeState.selectedDisplayId;
     return this.#runtimeState;
+  });
+
+  readonly #macosUpdateRequired = Effect.fn("RemoteScreenGateway.macosUpdateRequired")(function* (
+    this: RemoteScreenGateway,
+  ) {
+    const { platform, systemVersion, runtimePaths } = this.#options;
+    if (platform !== "darwin" || !systemVersion || !runtimePaths) return null;
+    if (this.#macosUpdate !== undefined) return this.#macosUpdate;
+    const { minimum, complete } = yield* readRuntimeMinimumMacosVersion(runtimePaths);
+    const update =
+      minimum && isMacosOlderThan(systemVersion, minimum)
+        ? new RemoteScreenError(
+            503,
+            "host_unavailable",
+            sourceText("error.remote.macosUpdateRequired", { version: displayMacosVersion(minimum) }),
+          )
+        : null;
+    if (complete) this.#macosUpdate = update;
+    return update;
   });
 
   #runtimeStartRefusal(error: unknown): RemoteScreenError {

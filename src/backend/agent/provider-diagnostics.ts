@@ -115,10 +115,6 @@ export function isUsageReadDiagnostic(message: string): boolean {
   return /\bERROR\s+billing:\s+(?:upstream request failed|upstream error|failed to parse response)\b/.test(message);
 }
 
-export function isGitSpawnDiagnostic(message: string): boolean {
-  return /\bERROR\s+git_cli:\s+(?:Command::output\(\) FAILED \(spawn error\)|spawn failed\b)/.test(message);
-}
-
 export function isAcpHandlerDiagnostic(message: string): boolean {
   return /^Error handling (?:request|notification)\b/.test(message);
 }
@@ -179,7 +175,10 @@ export function isUsageLimitDiagnostic(message: string): boolean {
   );
 }
 
+export const GOOGLE_TIMED_QUOTA = /\b(?:individual|third-party) quota reached\b[\s\S]{0,200}?\bresets? in \d/iu;
+
 export function isPlanLimitDiagnostic(message: string): boolean {
+  if (GOOGLE_TIMED_QUOTA.test(message)) return true;
   if (isBalanceDiagnostic(message) && !/\b(?:try again at|limit · resets)\b/iu.test(message)) return false;
   return (
     /\bhit your (?:(?:session|weekly|usage|plan|opus|sonnet|fable|\d+-hour) )*limit\b/iu.test(message) ||
@@ -265,6 +264,8 @@ export function isImageUnreadableDiagnostic(message: string): boolean {
 
 export const GEMINI_INVALID_ARGUMENT = /\bRequest contains an invalid argument\b/iu;
 
+export const GEMINI_UNREADABLE_HISTORY = /\bcontains invalid UTF-8\b|\bdoes not match to a display_name\b/u;
+
 export const GEMINI_INVALID_CREDENTIALS = /\bRequest had invalid authentication credentials\b/iu;
 
 const IMAGE_COUNT_LIMIT =
@@ -283,6 +284,10 @@ export function isImageCountDiagnostic(message: string): boolean {
 
 export function isRequestBodyLimitDiagnostic(message: string): boolean {
   return /\brequest body exceeds \d+ bytes\b|\bmessage size exceeds [\d.,]+ ?MB limit\b/iu.test(message);
+}
+
+export function isCodexAccountSettingsFailure(message: string): boolean {
+  return /\bfailed to (?:re)?load workspace requirements\b/iu.test(message);
 }
 
 export function isUnreadableContentDiagnostic(message: string): boolean {

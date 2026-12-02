@@ -10,6 +10,7 @@ import { LIVE_VOICE_ROUTES } from "@openbot/contracts/team-protocol/live-voice-v
 import { PENDING_APPROVAL_ROUTES } from "@openbot/contracts/team-protocol/pending-approval-v1";
 import { PHONE_FEEDBACK_ROUTES } from "@openbot/contracts/team-protocol/phone-feedback-v1";
 import { isQueueEditRoute, QueueEditRejectedError } from "@openbot/contracts/team-protocol/queue-edit-v1";
+import type { SyncClientMessage } from "@openbot/contracts/team-protocol/sync-v1";
 import type { TeamProtocolV2Json } from "@openbot/contracts/team-protocol/v2";
 import { sourceText } from "@openbot/i18n/source";
 import type { RemoteTeamDirectoryClient } from "@openbot/team-client";
@@ -55,14 +56,15 @@ import {
 } from "@/features/workspace/model/request-lanes";
 import { uploadCancelled } from "@/features/workspace/model/upload-cancels";
 import { expoGoDomOptions } from "@/shared/lib/expo-go-dom";
+import type { NetworkChange } from "@/shared/lib/network-change";
 import { currentText } from "@/shared/lib/text";
-
 import RemoteTeamBridge, { type RemoteTeamBridgeHandle } from "./remote-team-bridge.dom";
 
 export interface RemoteTeamTransportRef {
   connect(hostId: string, hostPublicKey: string): Promise<{ kept: boolean }>;
   disconnect(): Promise<void>;
-  networkChanged(): void;
+  networkChanged(change: NetworkChange): void;
+  newPage(): void;
   request<T>(
     method: string,
     path: string,
@@ -84,6 +86,7 @@ export interface RemoteTeamTransportRef {
     upload?: RemoteFileUpload,
   ): Promise<{ status: number; body: unknown }>;
   openRemoteDesktopStream(path: string, listener: (event: RemoteDesktopRelayEvent) => void): RemoteDesktopStream | null;
+  sendSync(message: SyncClientMessage): void;
 }
 
 export type RemoteDesktopConnection = Pick<RemoteTeamTransportRef, "fetchRaw" | "openRemoteDesktopStream">;
@@ -103,6 +106,8 @@ interface RemoteTeamTransportProps {
   onMembershipChanged?: () => Promise<void>;
   onNetworkRestored?: () => void;
   onTeamEvent: (hostId: string, event: RemoteTeamEvent) => void;
+  onSyncEvent?: (hostId: string, value: unknown) => void;
+  onNewPage?: () => void;
 }
 
 type RemoteTeamCommandInput =
@@ -151,6 +156,12 @@ function liveVoiceErrorText(path: string, status: number, body: unknown): string
   return isDynamicRecord(body) && isString(body.error) && body.error ? body.error : null;
 }
 
+function liveVoiceHostFailure(path: string, reference: string | undefined): string | null {
+  return path === LIVE_VOICE_ROUTES.start && reference?.startsWith("host/500/")
+    ? sourceText("error.voice.live.hostFailed")
+    : null;
+}
+
 const BRIDGE_DOM: DOMProps = {
   ...expoGoDomOptions,
   containerStyle: {
@@ -166,6 +177,8 @@ const BRIDGE_DOM: DOMProps = {
   scrollEnabled: false,
   style: { flex: 0, height: 1, width: 1 },
 };
+
+const GATHERING_STALLS_BEFORE_NEW_BRIDGE = 2;
 
 export const RemoteTeamTransport = memo(
   forwardRef<RemoteTeamTransportRef, RemoteTeamTransportProps>(function RemoteTeamTransport(props, ref) {
@@ -206,6 +219,15 @@ export const RemoteTeamTransport = memo(
       if (typeof remoteDesktop !== "function") return false;
       remoteDesktop(command);
       return true;
+    }, []);
+
+    const [bridgeKey, setBridgeKey] = useState(0);
+    const gatheringStalls = useRef(0);
+    const newPage = useCallback((reason: string) => {
+      gatheringStalls.current = 0;
+      supportLog.add("warn", "connection", `${latest.current.props.hostId} new page ${reason}`);
+      bridge.current = null;
+      setBridgeKey((key) => key + 1);
     }, []);
 
     const uploadListeners = useRef(new Map<string, (fraction: number) => void>());
@@ -289,10 +311,11 @@ export const RemoteTeamTransport = memo(
             );
           return { kept: result.kept === true };
         },
-        networkChanged: () => {
+        networkChanged: (change) => {
           const networkChanged = bridge.current?.networkChanged;
-          if (typeof networkChanged === "function") networkChanged(null);
+          if (typeof networkChanged === "function") networkChanged(change);
         },
+        newPage: () => newPage("on refresh"),
         disconnect: async () => {
           const result = await enqueue({ type: "disconnect" });
           if (!result.ok)
@@ -334,7 +357,12 @@ export const RemoteTeamTransport = memo(
               `${request} -> ${result.status ?? "no status"} ${time}`,
             );
           if (!result.ok)
-            throw referencedError(result.error ?? sourceText("error.remote.serverRequestFailed"), result.reference);
+            throw referencedError(
+              liveVoiceHostFailure(path, result.reference) ??
+                result.error ??
+                sourceText("error.remote.serverRequestFailed"),
+              result.reference,
+            );
           if (result.status === 409 && isQueueEditRoute(method, path))
             throw new QueueEditRejectedError(currentText().t("mobile.workspace.error.queueEditRejected"));
           if (
@@ -404,8 +432,17 @@ export const RemoteTeamTransport = memo(
             },
           };
         },
+        sendSync: (message) => {
+          const sendSync = bridge.current?.sendSync;
+          if (typeof sendSync !== "function") throw new Error(sourceText("error.remote.hostConnectionOffline"));
+          sendSync(
+            message.type === "sync-subscribe"
+              ? { ...message, have: message.have.map(([key, version]) => [key, version]) }
+              : message,
+          );
+        },
       }),
-      [enqueue, sendViewCommand, sendDesktopCommand, backgroundLane],
+      [enqueue, sendViewCommand, sendDesktopCommand, backgroundLane, newPage],
     );
 
     const pageLoads = useRef(0);
@@ -418,6 +455,7 @@ export const RemoteTeamTransport = memo(
         `${latest.current.props.hostId} page ready, load ${pageLoads.current}, ${outstanding.length} commands waiting`,
       );
       sendActive(latest.current.props.active);
+      if (pageLoads.current > 1) latest.current.props.onNewPage?.();
       deliverCommands(outstanding);
     }, [sendActive, deliverCommands, mailbox]);
     const handleCommandResult = useCallback(
@@ -502,15 +540,25 @@ export const RemoteTeamTransport = memo(
       onConnectionUpdate: async (update: RemoteTeamConnectionUpdate) => latest.current.props.onConnectionUpdate(update),
       onDiagnostic: async ({ hostId, step, detail }: RemoteTeamDiagnostic) => {
         supportLog.add(
-          step === "failed" || step === "stalled" || step === "signal-error" || step === "ice-candidate-error"
+          step === "failed" ||
+            step === "stalled" ||
+            step === "signal-error" ||
+            step === "ice-candidate-error" ||
+            step === "ice-gathering-stalled"
             ? "warn"
             : "info",
           "connection",
           `${hostId} peer ${step}${detail ? `: ${detail}` : ""}`,
         );
+        if (step === "authenticated") gatheringStalls.current = 0;
+        if (step === "ice-gathering-stalled") {
+          gatheringStalls.current += 1;
+          if (gatheringStalls.current >= GATHERING_STALLS_BEFORE_NEW_BRIDGE) newPage("after ICE gathering stalls");
+        }
         latest.current.props.onDiagnostic?.(step, detail);
       },
       onNetworkRestored: async () => latest.current.props.onNetworkRestored?.(),
+      onSyncEvent: async (hostId: string, value: unknown) => latest.current.props.onSyncEvent?.(hostId, value),
       onTeamEvents: async (hostId: string, events: RemoteTeamEvent[]) => {
         const { onTeamEvent } = latest.current.props;
         let failure: { error: unknown } | null = null;
@@ -527,6 +575,7 @@ export const RemoteTeamTransport = memo(
 
     return (
       <RemoteTeamBridge
+        key={bridgeKey}
         ref={bridge}
         active={props.active}
         dom={BRIDGE_DOM}

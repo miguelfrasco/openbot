@@ -257,6 +257,9 @@ export const messages = {
   "server.rail.delete": "حذف الخادم",
   "server.rail.hide": "إخفاء الخادم",
   "server.rail.showLocal": "إظهار {name}",
+  "server.rail.hiddenServers": "الخوادم المخفية",
+  "server.rail.hideFailed": "تعذر إخفاء {name}",
+  "server.rail.showFailed": "تعذر إظهار {name}",
   "server.plan.daysLeft": {
     zero: "{count} يوم",
     one: "يوم واحد",
@@ -388,6 +391,7 @@ export const messages = {
     "اعرض صفحة CRM للمالكين والمسؤولين، واسمح للوكلاء بقراءة CRM، وزامن Stripe. عند إيقافه تبقى البيانات.",
   "server.settings.agentDefaultsTitle": "الإعدادات الافتراضية للوكلاء",
   "server.settings.threadsCard": "السلاسل والمنطقة الزمنية",
+  "server.settings.creditsCard": "الأرصدة",
   "server.settings.memoryTitle": "الذاكرة",
   "server.settings.memoryDescription": "اختر ما يتذكره الوكلاء على هذا الخادم وما يتعلمونه.",
   "server.settings.memoriesCard": "الذكريات",
@@ -499,6 +503,11 @@ export const messages = {
   "server.settings.agentTaskLimit": "السلاسل المتوازية لكل وكيل",
   "server.settings.agentTaskLimitDescription": "عدد السلاسل التي يمكن لكل وكيل ليس له حد خاص تشغيلها في الوقت نفسه.",
   "server.settings.agentTaskLimitDefault": "افتراضي ({count})",
+  "server.settings.mediaApprovalCredits": "اسأل قبل إنفاق أكثر من",
+  "server.settings.mediaApprovalCreditsUnit": "رصيد",
+  "server.settings.mediaApprovalCreditsLoadFailed": "تعذّر تحميل حد الموافقة على الأرصدة لهذا الخادم.",
+  "server.settings.mediaApprovalAgents": "يمكن للوكلاء استخدام الأرصدة",
+  "server.settings.mediaApprovalAsk": "اسأل عند الحاجة إلى أرصدة",
   "server.settings.memoryLimit": "الذكريات لكل وكيل",
   "server.settings.memoryLimitDescription": "عدد الذكريات التي يمكن لكل وكيل على هذا الخادم الاحتفاظ بها.",
   "server.settings.memoryLimitLoadFailed": "تعذّر تحميل حد الذاكرة لهذا الخادم.",
@@ -927,4 +936,8 @@ export const messages = {
   "server.ownerTransfer.accepted": "أصبحت الآن مالك {server}",
   "server.ownerTransfer.acceptFailed": "تعذّر قبول نقل الملكية.",
   "server.ownerTransfer.declineFailed": "تعذّر رفض نقل الملكية.",
+  "server.settings.privacyTitle": "الخصوصية",
+  "server.settings.remoteChatContent": "تحميل المحتوى البعيد في الدردشات",
+  "server.settings.remoteChatContentDescription":
+    "اعرض في الدردشات الصور وأيقونات المواقع والمخططات والصفحات التي تحمّل محتوى من مواقع أخرى. عند إيقاف هذا الخيار، لا يُحمَّل هذا المحتوى إلا بعد نقرة، فلا تعرف المواقع الأخرى متى تُفتح دردشة. ينطبق هذا على كل من في هذا الخادم.",
 } as const satisfies PartialTranslation<typeof source>;

@@ -238,6 +238,9 @@ export const messages = {
   "server.rail.delete": "Server wissen",
   "server.rail.hide": "Server verbergen",
   "server.rail.showLocal": "{name} tonen",
+  "server.rail.hiddenServers": "Verborgen servers",
+  "server.rail.hideFailed": "Kan {name} niet verbergen",
+  "server.rail.showFailed": "Kan {name} niet tonen",
   "server.plan.daysLeft": {
     one: "{count} dag",
     other: "{count} dagen",
@@ -367,6 +370,7 @@ export const messages = {
     "Toon de CRM-pagina aan eigenaren en beheerders, laat agents het CRM lezen en synchroniseer Stripe. Als je het uitzet, blijven de gegevens bewaard.",
   "server.settings.agentDefaultsTitle": "Standaarden voor agents",
   "server.settings.threadsCard": "Threads en tijdzone",
+  "server.settings.creditsCard": "Credits",
   "server.settings.memoryTitle": "Geheugen",
   "server.settings.memoryDescription": "Bepaal wat agents op deze server onthouden en leren.",
   "server.settings.memoriesCard": "Herinneringen",
@@ -441,6 +445,11 @@ export const messages = {
   "server.settings.agentTaskLimit": "Parallelle threads per agent",
   "server.settings.agentTaskLimitDescription": "Hoeveel threads elke agent zonder eigen limiet tegelijk kan draaien.",
   "server.settings.agentTaskLimitDefault": "Standaard ({count})",
+  "server.settings.mediaApprovalCredits": "Vragen bij meer dan",
+  "server.settings.mediaApprovalCreditsUnit": "credits",
+  "server.settings.mediaApprovalCreditsLoadFailed": "Kan de creditgoedkeuringsgrens van deze server niet laden.",
+  "server.settings.mediaApprovalAgents": "Agents mogen credits gebruiken",
+  "server.settings.mediaApprovalAsk": "Vragen wanneer credits nodig zijn",
   "server.settings.memoryLimit": "Herinneringen per agent",
   "server.settings.memoryLimitDescription": "Hoeveel herinneringen elke agent op deze server kan bewaren.",
   "server.settings.memoryLimitLoadFailed": "Kan de geheugenlimiet van deze server niet laden.",
@@ -835,4 +844,8 @@ export const messages = {
   "server.ownerTransfer.accepted": "Je bent nu eigenaar van {server}",
   "server.ownerTransfer.acceptFailed": "Kan de overdracht niet accepteren.",
   "server.ownerTransfer.declineFailed": "Kan de overdracht niet weigeren.",
+  "server.settings.privacyTitle": "Privacy",
+  "server.settings.remoteChatContent": "Externe inhoud laden in chats",
+  "server.settings.remoteChatContentDescription":
+    "Toon in chats afbeeldingen, websitepictogrammen, diagrammen en pagina's die inhoud van andere websites laden. Als dit uit staat, laadt deze inhoud pas na een klik, zodat andere websites niet weten wanneer een chat opent. Dit geldt voor iedereen op deze server.",
 } as const satisfies PartialTranslation<typeof source>;
